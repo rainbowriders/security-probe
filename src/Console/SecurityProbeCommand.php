@@ -5,10 +5,12 @@ namespace RainbowRiders\SecurityProbe\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use RainbowRiders\SecurityProbe\LogSummary;
 
 /**
- * Sends ONLY version numbers, config flags and package names/versions. No secrets,
- * no .env values, no data from the database. Check with: php artisan security:probe --dry-run
+ * Sends ONLY version numbers, config flags, package names/versions and a count of log
+ * errors with the most frequent messages (shortened, e-mails and tokens removed). No
+ * secrets, no .env values, no data from the database. Check with: php artisan security:probe --dry-run
  *
  * Works on Laravel 7+ and PHP 7.2+ on purpose: the oldest projects need it most.
  */
@@ -44,6 +46,10 @@ class SecurityProbeCommand extends Command
             'packages' => $installed['packages'],
         ];
 
+        if ($logs = $this->logSummary()) {
+            $report['logs'] = $logs;
+        }
+
         if ($this->option('dry-run')) {
             $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
@@ -62,6 +68,19 @@ class SecurityProbeCommand extends Command
         $this->info('Probe report sent.');
 
         return 0;
+    }
+
+    private function logSummary()
+    {
+        if (! config('security-probe.logs', true)) {
+            return null;
+        }
+
+        try {
+            return (new LogSummary(storage_path('logs'), (bool) config('security-probe.log_messages', true)))->summarize();
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     private function databaseVersion()

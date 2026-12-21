@@ -5,8 +5,14 @@ security scanner once a day, so the scanner can check PHP, Laravel and database 
 `APP_DEBUG`/`APP_ENV`, session cookie settings and installed Composer packages for known
 vulnerabilities.
 
-**Sends no secrets.** Only version numbers, config flags (true/false, environment name) and
-package names with versions. No `.env` values, no keys, no database data. See exactly what is
+It also counts the ERROR lines of the last 24 hours in `storage/logs` and sends the five most
+frequent messages, so the scanner notices when an update broke something the pages don't show
+(a queue job, a cron command, a missing asset).
+
+**Sends no secrets.** Only version numbers, config flags (true/false, environment name),
+package names with versions and the log summary. Log messages are cut to 200 characters,
+without the context/stack trace, with e-mail addresses and long tokens replaced. No `.env`
+values, no keys, no database data. See exactly what is
 sent with `php artisan security:probe --dry-run`.
 
 Supports Laravel 7–13 on PHP 7.2.5+.
@@ -43,5 +49,7 @@ php artisan schedule:list              # security:probe should be listed
 | `.env` | |
 |---|---|
 | `SECURITY_PROBE_TIME` | Fixed daily time instead of the automatic one, e.g. `05:30` |
+| `SECURITY_PROBE_LOG_MESSAGES=false` | Send only the number of log errors, no message text |
+| `SECURITY_PROBE_LOGS=false` | Send nothing about the logs |
 
 Without `SECURITY_PROBE_URL` and `SECURITY_PROBE_TOKEN` the package does nothing.
